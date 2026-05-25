@@ -1,0 +1,37 @@
+{
+	"format_version": 2,
+	"header": {
+		"name": "BBM BP",
+		"description": "BBM BP",
+		"uuid": "d469a8f7-768d-4e4e-9bcd-8e550040698b",
+		"version": [1, 0, 0],
+		"min_engine_version": [1, 21, 130]
+	},
+	"modules": [
+		{
+			"version": [1, 0, 0],
+			"uuid": "299e2a07-0858-4b09-b64d-ff09178ac52e",
+			"type": "data"
+		},
+        {
+            "type": "script",
+            "language": "javascript",
+            "uuid": "2ebce0ff-6363-4593-b785-39f400117c25",
+            "version": [1, 0, 0],
+            "entry": "scripts/bbm.js"
+        }
+	],
+	"dependencies": [
+        {
+            "module_name": "@minecraft/server",
+            "version": "2.4.0"
+        },
+        {
+            "module_name": "@minecraft/server-ui",
+            "version": "2.0.0"
+        }
+    ],
+    "capabilities": [
+        "script_eval"
+    ]
+}
