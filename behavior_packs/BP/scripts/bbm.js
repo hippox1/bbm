@@ -493,17 +493,6 @@ function respawnRun(player, slot) {
         s.timerId[slotKey] = null;
     }
     
-    // Calculate elapsed time before resetting
-    let elapsed;
-    const timerType = s.settings.timerType;
-    
-    if (timerType === 'tick based') {
-        elapsed = (s.tickCount[slotKey] / 20).toFixed(2);
-    } else {
-        // realtime
-        elapsed = ((Date.now() - s.startTime[slotKey]) / 1000).toFixed(2);
-    }
-    
     s.runState[slotKey] = false;
     s.startTime[slotKey] = null;
     s.tickCount[slotKey] = 0;
@@ -530,7 +519,7 @@ function respawnRun(player, slot) {
         player.runCommand('replaceitem entity @s slot.hotbar 7 orange_dye');
         player.runCommand('replaceitem entity @s slot.hotbar 8 pink_dye');
         system.runTimeout(() => {
-            player.onScreenDisplay.setActionBar(`§6Time: §r${elapsed}`);
+            player.onScreenDisplay.setActionBar(`§6Reset!`);
         }, 1);
     }, 1);
 }
@@ -825,6 +814,28 @@ world.afterEvents.playerPlaceBlock.subscribe(event => {
         if (!s.runState[slotKey]) {
             startRun(player, currentSlot);
         }
+        
+        // Check and refill main block
+        const mainBlock = getPlayerMainBlock(player, currentSlot);
+        try {
+            const inventory = player.getComponent("minecraft:inventory")?.container;
+            if (inventory) {
+                let blockCount = 0;
+                for (let i = 0; i < inventory.size; i++) {
+                    const item = inventory.getItem(i);
+                    if (item && item.typeId === mainBlock) {
+                        blockCount += item.amount;
+                    }
+                }
+                
+                if (blockCount < 15) {
+                    const amountToGive = 64 - blockCount;
+                    player.runCommand(`give @s ${mainBlock} ${amountToGive}`);
+                }
+            }
+        } catch (err) {
+            // Silently ignore errors
+        }
     }
 });
 
@@ -864,14 +875,40 @@ system.runInterval(() => {
             if ((finisherBlock0?.typeId === finisherBlock || finisherBlock1?.typeId === finisherBlock || finisherBlock2?.typeId === finisherBlock) && s.runState[slotKey]) {
                 stopRun(player, currentSlot);
             }
+            // // CHECK AND REFILL MAIN BLOCK IF BELOW 15
+            // if (s.runState[slotKey]) {
+            //     const mainBlock = getPlayerMainBlock(player, currentSlot);
+            //     try {
+            //         const inventory = player.getComponent("minecraft:inventory")?.container;
+            //         if (inventory) {
+            //             let blockCount = 0;
+            //             for (let i = 0; i < inventory.size; i++) {
+            //                 const item = inventory.getItem(i);
+            //                 if (item && item.typeId === mainBlock) {
+            //                     blockCount += item.amount;
+            //                 }
+            //             }
+                        
+            //             if (blockCount < 15) {
+            //                 const amountToGive = 64 - blockCount;
+            //                 player.runCommand(`give @s ${mainBlock} ${amountToGive}`);
+            //             }
+            //         }
+            //     } catch (err) {
+            //         // Silently ignore errors
+            //     }
+            // }
         }
         
-        // Check void level
+        // Check void level (skip if already resetting from stopRun)
         if (player.location.y < s.settings.voidLevel) {
-            if (s.hub === true) {
-                hub(player);
-            } else if (currentSlot) {
-                respawnRun(player, currentSlot);
+            const slotKey = currentSlot ? `slot${currentSlot}` : null;
+            if (!slotKey || !s.isResetting[slotKey]) {
+                if (s.hub === true) {
+                    hub(player);
+                } else if (currentSlot) {
+                    respawnRun(player, currentSlot);
+                }
             }
         }
     }
